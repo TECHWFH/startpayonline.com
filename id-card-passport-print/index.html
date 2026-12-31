@@ -3900,12 +3900,12 @@ for(let side of ['Left','Right','Bottom'])$('pan'+side).oninput=()=>adjustTop(fa
 $('panDefault').addEventListener('click',()=>{for(let side of ['Top','Left','Right','Bottom'])$('pan'+side).value=1;adjustTop(false)});
 const mini=make(248,351);mini.id="miniSheet";mini.style.cssText='width:106px;height:auto;vertical-align:middle;border:1px solid #9bb3cb;cursor:zoom-in';mini.title='A4 Preview';mini.onclick=()=>$('pMake').click();$('pMake').after(mini);
 function cardGap(value){
- const key='gapCm.v2.'+$('idSubtype').value;
+ const key='gapCm.v3.'+$('idSubtype').value;
  if(value!=null){borderCache.set(key,value);try{sessionStorage.setItem(key,value)}catch{}}
  let v=borderCache.get(key);try{v=sessionStorage.getItem(key)??v}catch{}
  return window.normalizeGap(v)
 }
-window.normalizeGap=v=>v==null||v===''||!Number.isFinite(+v)?.1:Math.max(1,Math.min(50,Math.round(+v*100)))/100;
+window.normalizeGap=v=>v==null||v===''||!Number.isFinite(+v)?0.08:Math.max(1,Math.min(50,Math.round(+v*100)))/100;
 window.gapCm=cardGap;
 window.outerFrame=function(value){
  let key='outerFrame.'+$('idSubtype').value;
@@ -5320,7 +5320,7 @@ document.querySelector('#studio nav').addEventListener('click',()=>status.textCo
 <details id="batchNew" open hidden><summary>कार्ड की जोड़ी</summary>
 <p>बाएँ Front और दाएँ Back। केवल Front भी रख सकते हैं। कार्ड अधिकतम 85.60 × 53.98 mm में फिट होंगे।</p>
 <div class="line"><button id="addNew">जोड़ी जोड़ें</button><button id="swapNew" class="light">Front ⇄ Back</button></div>
-<div id="sheetInsets"><label><input type="checkbox" id="batchFrame" checked> Black Border · पूरी जोड़ी</label><select id="batchPx"><option value="2">2 px</option><option value="3">3 px</option><option value="4" selected>4 px</option><option value="5">5 px</option><option value="6">6 px</option><option value="7">7 px</option><option value="8">8 px</option><option value="9">9 px</option><option value="10">10 px</option><option value="11">11 px</option><option value="12">12 px</option><option value="13">13 px</option><option value="14">14 px</option><option value="15">15 px</option></select> <label>Front ↔ Back गैप (0.01–0.50 सेमी) <input id="batchSpace" type="number" min="0.01" max="0.50" step="0.01" value="0.10" style="width:85px"></label> A4 · मार्जिन (इंच) <label>ऊपर <input type="number" min="0" max="3" step="0.1" style="width:60px" value="1" id="batchTop"></label> <label>बाएँ <input type="number" min="0" max="3" step="0.1" style="width:60px" value="1" id="batchLeft"></label> <label>दाएँ <input type="number" min="0" max="3" step="0.1" style="width:60px" value="1" id="batchRight"></label> <label>नीचे <input type="number" min="0" max="3" step="0.1" style="width:60px" value="1" id="batchBottom"></label> <button type="button" id="tightA4">छोटा मार्जिन · 0.2″</button><button type="button" id="resetA4">1″</button><div>जगह कम होने पर सभी कार्ड समान अनुपात में छोटे होंगे।</div></div><div id="listNew"></div><p>अगली जोड़ी के लिए Front और Back मोड में नई फाइल चुनें या मौजूदा Crop लें।</p></details>
+<div id="sheetInsets"><label><input type="checkbox" id="batchFrame" checked> Black Border · पूरी जोड़ी</label><select id="batchPx"><option value="2">2 px</option><option value="3">3 px</option><option value="4" selected>4 px</option><option value="5">5 px</option><option value="6">6 px</option><option value="7">7 px</option><option value="8">8 px</option><option value="9">9 px</option><option value="10">10 px</option><option value="11">11 px</option><option value="12">12 px</option><option value="13">13 px</option><option value="14">14 px</option><option value="15">15 px</option></select> <label>Front ↔ Back गैप (0.01–0.50 सेमी) <input id="batchSpace" type="number" min="0.01" max="0.50" step="0.01" value="0.08" style="width:85px"></label> A4 · मार्जिन (इंच) <label>ऊपर <input type="number" min="0" max="3" step="0.1" style="width:60px" value="1" id="batchTop"></label> <label>बाएँ <input type="number" min="0" max="3" step="0.1" style="width:60px" value="1" id="batchLeft"></label> <label>दाएँ <input type="number" min="0" max="3" step="0.1" style="width:60px" value="1" id="batchRight"></label> <label>नीचे <input type="number" min="0" max="3" step="0.1" style="width:60px" value="1" id="batchBottom"></label> <button type="button" id="tightA4">छोटा मार्जिन · 0.2″</button><button type="button" id="resetA4">1″</button><div>जगह कम होने पर सभी कार्ड समान अनुपात में छोटे होंगे।</div></div><div id="listNew"></div><p>अगली जोड़ी के लिए Front और Back मोड में नई फाइल चुनें या मौजूदा Crop लें।</p></details>
 <details hidden open id="bankNew"><summary>ग्राहक विवरण · निजी रिकॉर्ड</summary>
 <label>बैंक<select id="bankName"><option>Fino Payments Bank</option><option>Airtel Payments Bank</option><option>SBI</option></select></label>
 <label>फोटो<input id="portraitNew" type="file" accept="image/jpeg,image/png,image/webp"></label>
@@ -5378,7 +5378,8 @@ function draw(c,w){
  const h=Math.round(w*sh/sw);c.width=w;c.height=h;
  let g=c.getContext('2d');g.scale(w/sw,h/sh);g.fillStyle='white';g.fillRect(0,0,sw,sh);g.imageSmoothingQuality=c===cv?'low':'high';
  if(mode.value==='bank')bank(g);
- else if(mode.value==='batch')queue.forEach(([a,b],i)=>{let [top,left,right,bottom]=marginsA4(),gap=10*window.normalizeGap($('batchSpace').value),r=Math.max(...queue.flatMap(([f,b])=>[f.height/f.width,b?b.height/b.width:0])),w=Math.min(85.6,(210-left-right-gap)/2,(297-top-bottom-4*(queue.length-1))/queue.length/r),y=top+i*(w*r+4);g.drawImage(a,left,y,w,w*a.height/a.width);if(b)g.drawImage(b,left+gap+w,y,w,w*b.height/b.width);if($('batchFrame').checked){let d=+$('batchPx').value*25.4/+dpi.value;g.strokeStyle='#000';g.lineWidth=d;g.strokeRect(left+d/2,y+d/2,(b?2*w+gap:w)-d,w*Math.max(a.height/a.width,b?b.height/b.width:0)-d)}});
+ else if(mode.value==='batch')queue.forEach(([a,b],i)=>{let [top,left,right,bottom]=marginsA4(),gap=10*window.normalizeGap($('batchSpace').value),dy=10*window.normalizeGap($('rowSpace').value),rows=queue.map(([f,b])=>Math.max(f.height/f.width,b?b.height/b.width:0)),w=Math.min(85.6,(210-left-right-gap)/2,(297-top-bottom-dy*(queue.length-1))/rows.reduce((a,b)=>a+b,0)),y=top+i*dy+w*rows.slice(0,i).reduce((a,b)=>a+b,0);
+if(!i)$('cardMeasure').textContent='चौड़ाई '+w.toFixed(1)+' mm'+(w<85.59?' · साइज़ घटा है':'');g.drawImage(a,left,y,w,w*a.height/a.width);if(b)g.drawImage(b,left+gap+w,y,w,w*b.height/b.width);if($('batchFrame').checked){let d=+$('batchPx').value*25.4/+dpi.value;g.strokeStyle='#000';g.lineWidth=d;g.strokeRect(left+d/2,y+d/2,(b?2*w+gap:w)-d,w*Math.max(a.height/a.width,b?b.height/b.width:0)-d)}});
  else fit(g,single()?(mode.value==='front'?front:back):source,0,0,sw,sh);
  if(!single()&&mark&&ink)g.drawImage(ink,mark.x,mark.y,mark.w,mark.h)
 }
@@ -5386,9 +5387,9 @@ function allowed(){return mode.value==='bank'?!!$('customerNew').value.trim():mo
 function render(wait=300,exportBatch=false){
  const rev=++revision;clearTimeout(timer);ready=null;$('saveNew').disabled=$('printNew').disabled=true;msg.textContent='';
  sw=single()?85.6:210;sh=single()?53.98:297;draw(cv,850);
- if(!allowed()){size.textContent=mode.value==='bank'?'नाम भरें':mode.value==='batch'?'कार्ड चुनें':'फ़ाइल या Crop चुनें';return}
+ if(!allowed()){$('cardMeasure').textContent='';size.textContent=mode.value==='bank'?'नाम भरें':mode.value==='batch'?'कार्ड चुनें':'फ़ाइल या Crop चुनें';return}
  if(mode.value==='batch'&&!exportBatch){
- size.textContent='Preview · '+dpi.value+' DPI · गैप '+window.normalizeGap($('batchSpace').value).toFixed(2)+' cm · KB डाउनलोड पर';
+ size.textContent=dpi.value+' DPI · ↕ '+window.normalizeGap($('rowSpace').value).toFixed(2)+' cm · ↔ '+window.normalizeGap($('batchSpace').value).toFixed(2)+' cm · KB डाउनलोड पर';
  $('saveNew').disabled=$('printNew').disabled=false;
  return
  }
@@ -5421,7 +5422,7 @@ function clearDoc(){
 }
 function set(img){if(mode.value==='front')front=img;else if(mode.value==='back')back=img;else source=img;render()}
 function change(){
- clearDoc();$('signNew').hidden=single();$('sourceNew').hidden=['bank','batch'].includes(mode.value);$('bankNew').hidden=mode.value!=='bank';$('batchNew').hidden=mode.value!=='batch';
+ gapPanel.hidden=mode.value!=='batch';clearDoc();$('signNew').hidden=single();$('sourceNew').hidden=['bank','batch'].includes(mode.value);$('bankNew').hidden=mode.value!=='bank';$('batchNew').hidden=mode.value!=='batch';
  render()
 }
 mode.onchange=()=>{change();if(mode.value==='batch'){$('batchNew').open=true;updateTray()}};
@@ -5472,7 +5473,13 @@ saveCrop.id='keepCard';saveCrop.textContent='＋ Crop सेव करें';tr
 $('process_id').parentElement.append(saveCrop,tray,note);
 const tools=document.createElement('div');tools.style.cssText='margin:6px 0;color:#133862';tools.innerHTML='<b id="trayCount"></b><p>प्रिंट के लिए 1–5 कार्ड टिक करें। इसी पेज पर अधिकतम 10 क्रॉप रहेंगे। रीफ़्रेश या नया ग्राहक करने पर सूची मिटेगी।</p><button id="moreCrop">＋ अगला कार्ड</button> <button id="noneCrop" class="light">टिक हटाएँ</button> <button id="emptyCrop" class="light">सूची साफ करें</button>';
 $('batchNew').prepend(tools,$('listNew'));
-$('batchNew').before($('batchSpace').closest('label'));
+const gapPanel=document.createElement('div');
+gapPanel.innerHTML='<label style="display:block">पंक्तियों का गैप (0.01–0.50 सेमी) <input id="rowSpace" type="number" min="0.01" max="0.50" step="0.01" value="0.08" style="width:85px"></label><button type="button" id="fitCards" class="light">पूरा साइज़ · 0.3″ मार्जिन</button> <small id="cardMeasure"></small>';
+gapPanel.prepend($('batchSpace').closest('label'));
+$('batchNew').before(gapPanel);
+$('rowSpace').oninput=()=>render();
+$('rowSpace').onchange=e=>{e.target.value=window.normalizeGap(e.target.value).toFixed(2);render()};
+$('fitCards').onclick=()=>{for(let side of ['Top','Left','Right','Bottom'])$('batch'+side).value=.3;render()};
 $('batchSpace').oninput=()=>render();
 function updateTray(){
  queue=saved.filter(item=>item.checked);
@@ -5778,7 +5785,7 @@ nav.addEventListener('click',()=>{studio.classList.remove('home');hub.hidden=tru
 #studio.home #quickStrip{display:none}
 #studio .inputHint{font-size:13px}
 @media(max-width:700px){#studio #quickStrip{flex-wrap:nowrap;overflow-x:auto;padding:2px 1px 5px}}
-</style><dialog id="localPrefs" style="border:0;border-radius:14px;width:min(390px,86vw);color:#112e52;padding:20px"><form method="dialog"><b id="prefsTitle"></b><p>क्रॉप के बाद A4 प्रिंट की गुणवत्ता चुनें।</p><select id="prefDpi" style="width:100%;padding:10px"><option value="150">150 DPI · 1240 × 1754</option><option value="200">200 DPI · 1654 × 2339</option><option value="300">300 DPI · 2480 × 3508</option><option value="600">600 DPI · 4961 × 7016</option></select><div id="cardOptions" style="margin-top:14px"><b>A4 पर कार्ड का क्रम</b><select id="cardOrder" style="width:100%;padding:9px;margin:6px 0 14px"><option value="row">↔ Front बाएँ · Back दाएँ</option><option value="stack">↕ Front ऊपर · Back नीचे</option></select><label style="display:block;margin-bottom:10px">Front ↔ Back गैप (0.01–0.50 सेमी) <input id="gapCmInput" required type="number" min="0.01" max="0.50" step="0.01" value="0.10" style="width:85px"></label><label><input type="checkbox" id="cardFrame"> Black Border · चारों किनारे</label> <select id="frameSize" aria-label="Border thickness"><option value="2">2 px</option><option value="3">3 px</option><option value="4" selected>4 px</option><option value="5">5 px</option><option value="6">6 px</option><option value="7">7 px</option><option value="8">8 px</option><option value="9">9 px</option><option value="10">10 px</option><option value="11">11 px</option><option value="12">12 px</option><option value="13">13 px</option><option value="14">14 px</option><option value="15">15 px</option></select><label style="display:block;margin-top:8px"><input type="checkbox" id="outerOnly"> पूरी जोड़ी पर एक बॉर्डर</label><small style="display:block;margin-top:8px">क्रम दोनों साइड मिलने पर लागू होगा।</small></div><p>यह सेटिंग इसी टैब में इस दस्तावेज़ के लिए रहेगी। आवेदन की JPG सीमा A4 प्रिंट पर लागू नहीं होती।</p><button value="save">सेव करें</button> <button value="cancel" formnovalidate class="light">रद्द</button></form></dialog>
+</style><dialog id="localPrefs" style="border:0;border-radius:14px;width:min(390px,86vw);color:#112e52;padding:20px"><form method="dialog"><b id="prefsTitle"></b><p>क्रॉप के बाद A4 प्रिंट की गुणवत्ता चुनें।</p><select id="prefDpi" style="width:100%;padding:10px"><option value="150">150 DPI · 1240 × 1754</option><option value="200">200 DPI · 1654 × 2339</option><option value="300">300 DPI · 2480 × 3508</option><option value="600">600 DPI · 4961 × 7016</option></select><div id="cardOptions" style="margin-top:14px"><b>A4 पर कार्ड का क्रम</b><select id="cardOrder" style="width:100%;padding:9px;margin:6px 0 14px"><option value="row">↔ Front बाएँ · Back दाएँ</option><option value="stack">↕ Front ऊपर · Back नीचे</option></select><label style="display:block;margin-bottom:10px">Front ↔ Back गैप (0.01–0.50 सेमी) <input id="gapCmInput" required type="number" min="0.01" max="0.50" step="0.01" value="0.08" style="width:85px"></label><label><input type="checkbox" id="cardFrame"> Black Border · चारों किनारे</label> <select id="frameSize" aria-label="Border thickness"><option value="2">2 px</option><option value="3">3 px</option><option value="4" selected>4 px</option><option value="5">5 px</option><option value="6">6 px</option><option value="7">7 px</option><option value="8">8 px</option><option value="9">9 px</option><option value="10">10 px</option><option value="11">11 px</option><option value="12">12 px</option><option value="13">13 px</option><option value="14">14 px</option><option value="15">15 px</option></select><label style="display:block;margin-top:8px"><input type="checkbox" id="outerOnly"> पूरी जोड़ी पर एक बॉर्डर</label><small style="display:block;margin-top:8px">क्रम दोनों साइड मिलने पर लागू होगा।</small></div><p>यह सेटिंग इसी टैब में इस दस्तावेज़ के लिए रहेगी। आवेदन की JPG सीमा A4 प्रिंट पर लागू नहीं होती।</p><button value="save">सेव करें</button> <button value="cancel" formnovalidate class="light">रद्द</button></form></dialog>
 <script>
 (()=>{
  const el=id=>document.getElementById(id),gear=document.createElement('button'),dialog=el('localPrefs'),pick=el('prefDpi'),active=()=>document.querySelector('#studio nav button[aria-pressed=true]'),cache={};
