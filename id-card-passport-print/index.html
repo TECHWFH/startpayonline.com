@@ -5372,7 +5372,7 @@ function bank(g){
 }
 function marginsA4(){return ['Top','Left','Right','Bottom'].map(side=>25.4*Math.min(3,Math.max(0,+$('batch'+side).value)))}
 $('sheetInsets').oninput=()=>render();
-for(let [key,n] of [['tightA4',.2],['resetA4',1]])$(key).onclick=()=>{for(let el of $('sheetInsets').querySelectorAll('input[type=number]:not(#batchSpace)'))el.value=n;render()};
+for(let [key,n] of [['tightA4',.2],['resetA4',1]])$(key).onclick=()=>{for(let el of ['Top','Left','Right','Bottom'].map(side=>$('batch'+side)))el.value=n;render()};
 $('batchSpace').addEventListener('change',e=>{e.target.value=window.normalizeGap(e.target.value).toFixed(2);render()});
 function draw(c,w){
  const h=Math.round(w*sh/sw);c.width=w;c.height=h;
@@ -5386,7 +5386,7 @@ if(!i)$('cardMeasure').textContent='चौड़ाई '+w.toFixed(1)+' mm'+(w<8
 function allowed(){return mode.value==='bank'?!!$('customerNew').value.trim():mode.value==='batch'?queue.length:mode.value==='front'?front:mode.value==='back'?back:source}
 function render(wait=300,exportBatch=false){
  const rev=++revision;clearTimeout(timer);ready=null;$('saveNew').disabled=$('printNew').disabled=true;msg.textContent='';
- sw=single()?85.6:210;sh=single()?53.98:297;draw(cv,850);
+ sw=single()?85.6:210;sh=single()?53.98:297;draw(cv,850);guides();
  if(!allowed()){$('cardMeasure').textContent='';size.textContent=mode.value==='bank'?'नाम भरें':mode.value==='batch'?'कार्ड चुनें':'फ़ाइल या Crop चुनें';return}
  if(mode.value==='batch'&&!exportBatch){
  size.textContent=dpi.value+' DPI · ↕ '+window.normalizeGap($('rowSpace').value).toFixed(2)+' cm · ↔ '+window.normalizeGap($('batchSpace').value).toFixed(2)+' cm · KB डाउनलोड पर';
@@ -5475,6 +5475,45 @@ const tools=document.createElement('div');tools.style.cssText='margin:6px 0;colo
 $('batchNew').prepend(tools,$('listNew'));
 const gapPanel=document.createElement('div');
 gapPanel.innerHTML='<label style="display:block">पंक्तियों का गैप (0.01–0.50 सेमी) <input id="rowSpace" type="number" min="0.01" max="0.50" step="0.01" value="0.08" style="width:85px"></label><button type="button" id="fitCards" class="light">पूरा साइज़ · 0.3″ मार्जिन</button> <small id="cardMeasure"></small>';
+const custom=document.createElement('details');
+custom.innerHTML='<summary style="cursor:pointer;color:#1647aa;font-weight:bold">Custom Margins · चारों किनारे</summary><small>इंच भरें या नीली लाइन खींचें। लाइन छिपाने के लिए बंद करें।</small><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px"></div>';
+gapPanel.append(custom);
+const axes=['Top','Left','Right','Bottom'];
+for(const side of axes){
+ const input=$('batch'+side);input.step='0.01';
+ custom.querySelector('div').append(input.closest('label'));
+ input.oninput=()=>render();
+ input.onchange=()=>{input.value=Math.min(3,Math.max(0,+input.value)).toFixed(2);render()}
+}
+custom.ontoggle=()=>render();
+let edge=null;
+function guides(){
+ if(!custom.open||mode.value!=='batch')return;
+ const g=cv.getContext('2d');g.save();g.setTransform(cv.width/210,0,0,cv.height/297,0,0);
+ g.strokeStyle=g.fillStyle='#0866ef';g.lineWidth=.65;g.setLineDash([2,1]);
+ marginsA4().forEach((v,i)=>{
+ const h=i===0||i===3,p=i===2?210-v:i===3?297-v:v;
+ g.beginPath();g.moveTo(h?0:p,h?p:0);g.lineTo(h?210:p,h?p:297);g.stroke();
+ g.beginPath();g.arc(h?105:p,h?p:148.5,3,0,Math.PI*2);g.fill()
+ });g.restore()
+}
+function distances(e){
+ let r=cv.getBoundingClientRect();
+ return [e.clientY-r.top,e.clientX-r.left,r.right-e.clientX,r.bottom-e.clientY].map((v,i)=>v*(i===0||i===3?297/r.height:210/r.width))
+}
+for(const type of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture'])cv.addEventListener(type,e=>{
+ if(!custom.open||mode.value!=='batch')return;
+ e.stopImmediatePropagation();
+ if(type==='pointerdown'&&edge===null){
+ let ds=distances(e).map((v,i)=>Math.abs(v-marginsA4()[i])),min=Math.min(...ds);
+ if(min>12*210/cv.getBoundingClientRect().width)return;
+ edge={i:ds.indexOf(min),id:e.pointerId};cv.setPointerCapture(e.pointerId)
+ }else if(edge&&edge.id===e.pointerId){
+ if(type==='pointermove'){
+ $('batch'+axes[edge.i]).value=Math.min(3,Math.max(0,distances(e)[edge.i]/25.4)).toFixed(2);render()
+ }else edge=null
+ }
+},true);
 gapPanel.prepend($('batchSpace').closest('label'));
 $('batchNew').before(gapPanel);
 $('rowSpace').oninput=()=>render();
