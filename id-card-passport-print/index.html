@@ -5376,17 +5376,22 @@ for(let [key,n] of [['tightA4',.2],['resetA4',1]])$(key).onclick=()=>{for(let el
 $('batchSpace').addEventListener('change',e=>{e.target.value=window.normalizeGap(e.target.value).toFixed(2);render()});
 function draw(c,w){
  const h=Math.round(w*sh/sw);c.width=w;c.height=h;
- let g=c.getContext('2d');g.scale(w/sw,h/sh);g.fillStyle='white';g.fillRect(0,0,sw,sh);g.imageSmoothingQuality='high';
+ let g=c.getContext('2d');g.scale(w/sw,h/sh);g.fillStyle='white';g.fillRect(0,0,sw,sh);g.imageSmoothingQuality=c===cv?'low':'high';
  if(mode.value==='bank')bank(g);
- else if(mode.value==='batch')queue.forEach(([a,b],i)=>{let [top,left,right,bottom]=marginsA4(),gap=10*window.normalizeGap($('batchSpace').value),r=Math.max(...queue.flatMap(([f,b])=>[f.height/f.width,b?b.height/b.width:0])),w=Math.min(85.6,(210-left-right-gap)/2,(297-top-bottom-4*(queue.length-1))/queue.length/r),y=top+i*(w*r+4);g.drawImage(a,left,y,w,w*a.height/a.width);if(b)g.drawImage(b,left+gap+w,y,w,w*b.height/b.width);if($('batchFrame').checked){let d=+$('batchPx').value/g.getTransform().a;g.strokeStyle='#000';g.lineWidth=d;g.strokeRect(left+d/2,y+d/2,(b?2*w+gap:w)-d,w*Math.max(a.height/a.width,b?b.height/b.width:0)-d)}});
+ else if(mode.value==='batch')queue.forEach(([a,b],i)=>{let [top,left,right,bottom]=marginsA4(),gap=10*window.normalizeGap($('batchSpace').value),r=Math.max(...queue.flatMap(([f,b])=>[f.height/f.width,b?b.height/b.width:0])),w=Math.min(85.6,(210-left-right-gap)/2,(297-top-bottom-4*(queue.length-1))/queue.length/r),y=top+i*(w*r+4);g.drawImage(a,left,y,w,w*a.height/a.width);if(b)g.drawImage(b,left+gap+w,y,w,w*b.height/b.width);if($('batchFrame').checked){let d=+$('batchPx').value*25.4/+dpi.value;g.strokeStyle='#000';g.lineWidth=d;g.strokeRect(left+d/2,y+d/2,(b?2*w+gap:w)-d,w*Math.max(a.height/a.width,b?b.height/b.width:0)-d)}});
  else fit(g,single()?(mode.value==='front'?front:back):source,0,0,sw,sh);
  if(!single()&&mark&&ink)g.drawImage(ink,mark.x,mark.y,mark.w,mark.h)
 }
 function allowed(){return mode.value==='bank'?!!$('customerNew').value.trim():mode.value==='batch'?queue.length:mode.value==='front'?front:mode.value==='back'?back:source}
-function render(wait=300){
+function render(wait=300,exportBatch=false){
  const rev=++revision;clearTimeout(timer);ready=null;$('saveNew').disabled=$('printNew').disabled=true;msg.textContent='';
  sw=single()?85.6:210;sh=single()?53.98:297;draw(cv,850);
  if(!allowed()){size.textContent=mode.value==='bank'?'नाम भरें':mode.value==='batch'?'कार्ड चुनें':'फ़ाइल या Crop चुनें';return}
+ if(mode.value==='batch'&&!exportBatch){
+ size.textContent='Preview · '+dpi.value+' DPI · गैप '+window.normalizeGap($('batchSpace').value).toFixed(2)+' cm · KB डाउनलोड पर';
+ $('saveNew').disabled=$('printNew').disabled=false;
+ return
+ }
  size.textContent='फ़ाइल तैयार हो रही है…';
  if(drag)return;
  timer=setTimeout(async()=>{
@@ -5404,7 +5409,8 @@ function render(wait=300){
  if(rev!==revision)return;
  ready=blob;size.textContent=kind+' · '+w+' × '+h+' px · '+d+' DPI · '+(blob.size/1000).toFixed(1)+' KB';
  $('saveNew').disabled=$('printNew').disabled=false;
- }catch(e){if(rev===revision)size.textContent=e.message}finally{if(c)c.width=1}
+ if(exportBatch)$('saveNew').click();
+ }catch(e){if(rev===revision){size.textContent=e.message;if(exportBatch)$('saveNew').disabled=$('printNew').disabled=false}}finally{if(c)c.width=1}
  },wait)
 }
 function resetInk(){
@@ -5466,6 +5472,8 @@ saveCrop.id='keepCard';saveCrop.textContent='＋ Crop सेव करें';tr
 $('process_id').parentElement.append(saveCrop,tray,note);
 const tools=document.createElement('div');tools.style.cssText='margin:6px 0;color:#133862';tools.innerHTML='<b id="trayCount"></b><p>प्रिंट के लिए 1–5 कार्ड टिक करें। इसी पेज पर अधिकतम 10 क्रॉप रहेंगे। रीफ़्रेश या नया ग्राहक करने पर सूची मिटेगी।</p><button id="moreCrop">＋ अगला कार्ड</button> <button id="noneCrop" class="light">टिक हटाएँ</button> <button id="emptyCrop" class="light">सूची साफ करें</button>';
 $('batchNew').prepend(tools,$('listNew'));
+$('batchNew').before($('batchSpace').closest('label'));
+$('batchSpace').oninput=()=>render();
 function updateTray(){
  queue=saved.filter(item=>item.checked);
  let count=queue.length+' / 5 चुने · '+saved.length+' सेव';
@@ -5525,11 +5533,11 @@ cv.onpointermove=e=>{if(drag)move(e)};
 cv.onlostpointercapture=()=>{drag=false;render()};
 $('bankNew').oninput=()=>render();
 $('portraitNew').onchange=async e=>{let rev=job;try{const im=await bitmap(e.target.files[0],900);if(rev===job){portrait=im;render()}}catch{msg.textContent='फोटो नहीं खुली।'}};
-$('saveNew').onclick=()=>{if(ready)saveBlob(ready,ready.type,({front:'Front',back:'Back',bank:'Customer-details',page:'A4-copy',batch:'A4-cards'})[mode.value]+'-'+dpi.value+'dpi.'+fmt.value.toLowerCase())};
+$('saveNew').onclick=()=>{if(!ready&&mode.value==='batch')return render(35,true);if(ready)saveBlob(ready,ready.type,({front:'Front',back:'Back',bank:'Customer-details',page:'A4-copy',batch:'A4-cards'})[mode.value]+'-'+dpi.value+'dpi.'+fmt.value.toLowerCase())};
 $('mediaNew').onchange=()=>$('tipNew').textContent='प्रिंटर में A4, '+$('mediaNew').value+' Paper और 100% Scale चुनें। Fit बंद रखें।';
 $('mediaNew').onchange();
 $('printNew').onclick=()=>{
- if(!ready)return;
+ if(!allowed())return;
  let f=document.createElement('iframe');f.style.cssText='position:fixed;left:-250vw;top:0;width:210mm;height:297mm';document.body.append(f);
  let d=f.contentDocument;d.head.innerHTML='<style>@page{size:A4;margin:0}body{margin:0}canvas{display:block;margin:auto}</style>';
  let c=d.createElement('canvas');draw(c,Math.round(sw*dpi.value/25.4));c.style.cssText='width:'+sw+'mm;height:'+Math.min(296.9,sh)+'mm;margin-top:'+(single()?15:0)+'mm';d.body.append(c);f.contentWindow.onafterprint=()=>setTimeout(()=>f.remove(),300);f.contentWindow.print()
